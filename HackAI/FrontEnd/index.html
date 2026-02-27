@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobBridge — Offline Jobseeker Registration</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════
+   DESIGN SYSTEM — Industrial Dark Theme
+   ══════════════════════════════════════════ */
+:root {
+  --bg: #0d0f14;
+  --surface: #161921;
+  --surface2: #1e2230;
+  --border: #2a2f3d;
+  --text: #e8eaf0;
+  --muted: #6b7280;
+  --accent: #f97316;
+  --accent-dim: rgba(249,115,22,0.12);
+  --blue: #3b82f6;
+  --blue-dim: rgba(59,130,246,0.12);
+  --green: #22c55e;
+  --green-dim: rgba(34,197,94,0.12);
+  --red: #ef4444;
+  --yellow: #eab308;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 15px; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+/* ══ TOPBAR ══ */
+.topbar {
+  position: sticky; top: 0; z-index: 200;
+  display: flex; align-items: center; gap: 1rem;
+  padding: 0 1.5rem;
+  height: 54px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  display: flex; align-items: center; gap: 10px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: -0.5px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.logo-icon {
+  width: 30px; height: 30px;
+  background: var(--accent);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem;
+}
+
+.topbar-tag {
+  font-size: 0.7rem; font-weight: 500;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-family: 'Space Mono', monospace;
+}
+
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+.online-toggle {
+  display: flex; align-items: center; gap: 7px;
+  padding: 5px 14px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.78rem; font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: var(--text);
+}
+.online-toggle:hover { border-color: var(--accent); }
+
+.dot {
+  width: 7px; height: 7px; border-radius: 50%;
+}
+.dot.on { background: var(--green); box-shadow: 0 0 6px var(--green); animation: blink 2s infinite; }
+.dot.off { background: var(--red); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ══ LAYOUT ══ */
+.layout {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: calc(100vh - 54px);
+}
+
+/* ══ SIDEBAR ══ */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 1.5rem 0;
+  position: sticky;
+  top: 54px;
+  height: calc(100vh - 54px);
+  overflow-y: auto;
+}
+
+.nav-section {
+  padding: 0.5rem 1.25rem 0.25rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-family: 'Space Mono', monospace;
+}
+
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0.6rem 1.25rem;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--muted);
+  border-left: 3px solid transparent;
+  transition: all 0.15s;
+  user-select: none;
+}
+.nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+.nav-item.active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  background: var(--accent-dim);
+  font-weight: 500;
+}
+
+.nav-icon {
+  width: 20px; height: 20px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+.nav-badge {
+  margin-left: auto;
+  background: var(--accent);
+  color: white;
+  font-size: 0.65rem;
+  font-weight: 700;
+  font-family: 'Space Mono', monospace;
+  padding: 1px 7px;
+  border-radius: 99px;
+}
+
+.sidebar-stats {
+  margin: 1.5rem 1rem 0;
+  padding: 1rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.sidebar-stats-title { font-size: 0.7rem; color: var(--muted); font-family: 'Space Mono', monospace; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 0.75rem; }
+.ss-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.35rem; }
+.ss-label { font-size: 0.78rem; color: var(--muted); }
+.ss-val { font-family: 'Space Mono', monospace; font-size: 0.85rem; font-weight: 700; }
+.ss-val.orange { color: var(--accent); }
+.ss-val.green { color: var(--green); }
+.ss-val.blue { color: var(--blue); }
+
+/* ══ MAIN ══ */
+.main { overflow-y: auto; background: var(--bg); }
+
+.page-header {
+  padding: 2rem 2rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
+}
+.page-title { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.5px; }
+.page-sub { font-size: 0.85rem; color: var(--muted); margin-top: 3px; }
+
+.content { padding: 1.75rem 2rem; }
+
+/* ══ STAT CARDS ══ */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+.stat-card.s-orange::after { background: var(--accent); }
+.stat-card.s-blue::after { background: var(--blue); }
+.stat-card.s-yellow::after { background: var(--yellow); }
+.stat-card.s-green::after { background: var(--green); }
+.sc-label { font-size: 0.7rem; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); font-family: 'Space Mono', monospace; }
+.sc-value { font-family: 'Space Mono', monospace; font-size: 2rem; font-weight: 700; margin-top: 6px; line-height: 1; }
+.sc-value.orange { color: var(--accent); }
+.sc-value.blue { color: var(--blue); }
+.sc-value.yellow { color: var(--yellow); }
+.sc-value.green { color: var(--green); }
+.sc-sub { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+
+/* ══ CARD ══ */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.1rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.card-title { font-family: 'Space Mono', monospace; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.5px; }
+.card-body { padding: 1.5rem; }
+
+/* ══ TABS ══ */
+.tabs { display: flex; border-bottom: 1px solid var(--border); }
+.tab {
+  padding: 0.85rem 1.5rem;
+  font-size: 0.85rem; font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+  display: flex; align-items: center; gap: 7px;
+  white-space: nowrap;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ══ FORM ══ */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.form-full { grid-column: 1 / -1; }
+
+.field label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-family: 'Space Mono', monospace;
+  margin-bottom: 6px;
+}
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 0.65rem 1rem;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.15s;
+  appearance: none;
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus { border-color: var(--blue); }
+.field input::placeholder,
+.field textarea::placeholder { color: var(--muted); }
+.field select option { background: var(--surface); }
+.field textarea { resize: vertical; min-height: 80px; }
+
+/* ══ BUTTONS ══ */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 0.65rem 1.4rem;
+  border-radius: 8px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-orange { background: var(--accent); color: white; }
+.btn-orange:hover:not(:disabled) { background: #ea6c0a; transform: translateY(-1px); }
+.btn-blue { background: var(--blue); color: white; }
+.btn-blue:hover:not(:disabled) { background: #2563eb; transform: translateY(-1px); }
+.btn-green { background: var(--green); color: #052e16; font-weight: 700; }
+.btn-green:hover:not(:disabled) { background: #16a34a; }
+.btn-ghost { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+.btn-ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.btn-sm { padding: 0.4rem 0.85rem; font-size: 0.8rem; }
+.btn-danger { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: var(--red); }
+.btn-danger:hover { background: rgba(239,68,68,0.2); }
+
+/* ══ SKILLS ══ */
+.skill-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.skill-tag {
+  display: flex; align-items: center; gap: 5px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+.skill-tag button {
+  background: none; border: none; color: var(--muted);
+  cursor: pointer; font-size: 1rem; line-height: 1; padding: 0;
+  transition: color 0.15s;
+}
+.skill-tag button:hover { color: var(--red); }
+.skill-input-row { display: flex; gap: 8px; }
+.skill-input-row input {
+  flex: 1;
+  padding: 0.6rem 0.9rem;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.875rem;
+  outline: none;
+}
+.skill-input-row input:focus { border-color: var(--blue); }
+
+/* ══ OCR DROP ZONE ══ */
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 2.5rem 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--bg);
+  position: relative;
+  overflow: hidden;
+}
+.drop-zone:hover { border-color: var(--blue); background: var(--blue-dim); }
+.drop-zone.scanning { border-color: var(--accent); border-style: solid; }
+
+.scan-beam {
+  position: absolute;
+  left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, var(--accent) 50%, transparent 100%);
+  top: 0;
+  animation: scan 1.8s ease-in-out infinite;
+}
+@keyframes scan { 0%{top:0} 100%{top:100%} }
+
+.drop-icon { font-size: 2.2rem; margin-bottom: 0.5rem; display: block; }
+.drop-title { font-size: 0.95rem; font-weight: 600; margin-bottom: 4px; }
+.drop-sub { font-size: 0.8rem; color: var(--muted); }
+
+.ocr-result-box {
+  background: var(--blue-dim);
+  border: 1px solid rgba(59,130,246,0.3);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.ocr-result-box strong { color: var(--blue); }
+
+/* ══ TABLE ══ */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th {
+  text-align: left;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-family: 'Space Mono', monospace;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+  white-space: nowrap;
+}
+td {
+  padding: 0.8rem 1rem;
+  font-size: 0.875rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.015); }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-family: 'Space Mono', monospace;
+}
+.badge-pending { background: rgba(234,179,8,0.15); color: var(--yellow); border: 1px solid rgba(234,179,8,0.25); }
+.badge-synced { background: var(--green-dim); color: var(--green); border: 1px solid rgba(34,197,94,0.25); }
+.badge-ocr { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(59,130,246,0.25); }
+.badge-qr { background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(249,115,22,0.25); }
+
+code.id-code {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  background: var(--surface2);
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: var(--accent);
+  border: 1px solid var(--border);
+}
+
+/* ══ SYNC PANEL ══ */
+.sync-hero {
+  background: linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.75rem;
+  margin-bottom: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+.sync-hero::before {
+  content: '';
+  position: absolute;
+  top: -40px; right: -40px;
+  width: 160px; height: 160px;
+  background: radial-gradient(circle, rgba(59,130,246,0.08) 0%, transparent 70%);
+  border-radius: 50%;
+}
+
+.sync-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+.sync-title { font-family: 'Space Mono', monospace; font-size: 1rem; font-weight: 700; }
+.sync-subtitle { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+
+.progress-track {
+  background: rgba(255,255,255,0.06);
+  border-radius: 99px;
+  height: 6px;
+  overflow: hidden;
+  margin-bottom: 1.25rem;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--blue), var(--green));
+  transition: width 0.5s ease;
+}
+
+.sync-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+.sync-meta {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+}
+.sync-meta-val {
+  font-family: 'Space Mono', monospace;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.sync-meta-label { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+
+/* ══ QR ══ */
+.qr-display {
+  display: flex; align-items: center; gap: 2rem;
+  background: white;
+  border-radius: 14px;
+  padding: 1.75rem;
+  margin-top: 1.5rem;
+}
+.qr-canvas-wrap {
+  width: 140px; height: 140px; flex-shrink: 0;
+  background: white;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.qr-info { color: var(--bg); }
+.qr-info h3 { font-family: 'Space Mono', monospace; font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; }
+.qr-info p { font-size: 0.82rem; color: #444; line-height: 1.5; }
+.qr-id-chip {
+  display: inline-block;
+  margin-top: 10px;
+  background: var(--bg);
+  color: var(--accent);
+  font-family: 'Space Mono', monospace;
+  font-size: 1.1rem;
+  font-weight: 700;
+  padding: 5px 14px;
+  border-radius: 8px;
+  letter-spacing: 3px;
+}
+
+/* ══ TOASTS ══ */
+.toast-stack {
+  position: fixed; bottom: 1.5rem; right: 1.5rem;
+  display: flex; flex-direction: column; gap: 8px;
+  z-index: 9999;
+  pointer-events: none;
+}
+.toast {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0.7rem 1.1rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  animation: toast-in 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  border: 1px solid;
+}
+@keyframes toast-in { from { transform:translateX(110%); opacity:0; } to { transform:translateX(0); opacity:1; } }
+.toast-success { background: #0f2a1a; color: var(--green); border-color: rgba(34,197,94,0.3); }
+.toast-error { background: #2a0f0f; color: var(--red); border-color: rgba(239,68,68,0.3); }
+.toast-info { background: #0f1a2a; color: var(--blue); border-color: rgba(59,130,246,0.3); }
+.toast-warn { background: #2a220f; color: var(--yellow); border-color: rgba(234,179,8,0.3); }
+
+/* ══ MODAL ══ */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(6px);
+  z-index: 500;
+  display: flex; align-items: center; justify-content: center;
+  animation: fade 0.2s ease;
+}
+@keyframes fade { from{opacity:0} to{opacity:1} }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.75rem;
+  width: 92%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: pop 0.25s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes pop { from{transform:scale(0.92);opacity:0} to{transform:scale(1);opacity:1} }
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+.modal-title { font-family: 'Space Mono', monospace; font-size: 0.95rem; font-weight: 700; }
+
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.detail-item {}
+.detail-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-family: 'Space Mono', monospace; font-weight: 600; }
+.detail-val { font-size: 0.9rem; margin-top: 3px; }
+
+/* ══ SEARCH BAR ══ */
+.search-row { display: flex; gap: 0.75rem; margin-bottom: 1.25rem; flex-wrap: wrap; align-items: center; }
+.search-input {
+  flex: 1; min-width: 200px;
+  padding: 0.65rem 1rem;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.search-input:focus { border-color: var(--blue); }
+.search-input::placeholder { color: var(--muted); }
+
+/* ══ EMPTY STATE ══ */
+.empty {
+  text-align: center;
+  padding: 3.5rem 2rem;
+  color: var(--muted);
+}
+.empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; display: block; opacity: 0.4; }
+
+/* ══ NOTICE ══ */
+.notice {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 0.85rem 1.1rem;
+  border-radius: 10px;
+  font-size: 0.83rem;
+  line-height: 1.5;
+  margin-bottom: 1.25rem;
+}
+.notice.blue { background: var(--blue-dim); border: 1px solid rgba(59,130,246,0.3); color: #93c5fd; }
+.notice.orange { background: var(--accent-dim); border: 1px solid rgba(249,115,22,0.3); color: #fdba74; }
+
+/* ══ ANIMATIONS ══ */
+.fade-in { animation: fade 0.3s ease; }
+.slide-in { animation: slideIn 0.3s ease; }
+@keyframes slideIn { from{transform:translateY(12px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+/* ══ DIVIDER ══ */
+.divider { height: 1px; background: var(--border); margin: 1.25rem 0; }
+
+/* ══ FORM FOOTER ══ */
+.form-footer {
+  display: flex; align-items: center; gap: 1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  margin-top: 1.25rem;
+  flex-wrap: wrap;
+}
+.form-footer-note { margin-left: auto; font-size: 0.78rem; color: var(--muted); }
+
+/* ══ RESPONSIVE ══ */
+@media (max-width: 800px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .form-full { grid-column: 1; }
+  .detail-grid { grid-template-columns: 1fr; }
+  .sync-meta-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    JobBridge
+  </div>
+  <span class="topbar-tag">#68 · Employment & JobTech</span>
+  <div class="topbar-right">
+    <button class="online-toggle" onclick="toggleOnline()" id="onlineBtn">
+      <span class="dot on" id="statusDot"></span>
+      <span id="statusText">Online</span>
+    </button>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="nav-section">Menu</div>
+
+    <div class="nav-item active" onclick="navigate('register', this)" data-page="register">
+      <span class="nav-icon">✚</span> Register
+    </div>
+    <div class="nav-item" onclick="navigate('ocr', this)" data-page="ocr">
+      <span class="nav-icon">⬡</span> OCR Scan
+    </div>
+    <div class="nav-item" onclick="navigate('qr', this)" data-page="qr">
+      <span class="nav-icon">⊞</span> QR Entry
+    </div>
+    <div class="nav-item" onclick="navigate('list', this)" data-page="list">
+      <span class="nav-icon">☰</span> Registrants
+    </div>
+    <div class="nav-item" onclick="navigate('sync', this)" data-page="sync">
+      <span class="nav-icon">⟳</span> Sync
+      <span class="nav-badge" id="pendingBadge" style="display:none">0</span>
+    </div>
+
+    <div class="sidebar-stats">
+      <div class="sidebar-stats-title">Quick Stats</div>
+      <div class="ss-row"><span class="ss-label">Total</span><span class="ss-val orange" id="ssTotal">0</span></div>
+      <div class="ss-row"><span class="ss-label">Pending</span><span class="ss-val blue" id="ssPending">0</span></div>
+      <div class="ss-row"><span class="ss-label">Synced</span><span class="ss-val green" id="ssSynced">0</span></div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="page-header">
+      <div>
+        <div class="page-title" id="pageTitle">Register Jobseeker</div>
+        <div class="page-sub" id="pageSub">Add a new jobseeker — saved offline, synced when connected</div>
+      </div>
+      <div id="pendingAlert" style="display:none; align-items:center; gap:8px; background:rgba(234,179,8,0.1); border:1px solid rgba(234,179,8,0.3); border-radius:8px; padding:7px 13px; font-size:0.8rem; color:var(--yellow);">
+        ⚠ <span id="pendingAlertText"></span>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- STATS -->
+      <div class="stats-grid">
+        <div class="stat-card s-orange">
+          <div class="sc-label">Total Registered</div>
+          <div class="sc-value orange" id="statTotal">0</div>
+          <div class="sc-sub">All time</div>
+        </div>
+        <div class="stat-card s-blue">
+          <div class="sc-label">Today's Entries</div>
+          <div class="sc-value blue" id="statToday">0</div>
+          <div class="sc-sub">This session</div>
+        </div>
+        <div class="stat-card s-yellow">
+          <div class="sc-label">Pending Sync</div>
+          <div class="sc-value yellow" id="statPending">0</div>
+          <div class="sc-sub">Awaiting connectivity</div>
+        </div>
+        <div class="stat-card s-green">
+          <div class="sc-label">Synced Online</div>
+          <div class="sc-value green" id="statSynced">0</div>
+          <div class="sc-sub">Successfully uploaded</div>
+        </div>
+      </div>
+
+      <!-- PAGES -->
+      <div id="page-register" class="slide-in"></div>
+      <div id="page-ocr" class="slide-in" style="display:none"></div>
+      <div id="page-qr" class="slide-in" style="display:none"></div>
+      <div id="page-list" class="slide-in" style="display:none"></div>
+      <div id="page-sync" class="slide-in" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-stack" id="toastStack"></div>
+
+<!-- MODAL CONTAINER -->
+<div id="modalContainer"></div>
+
+<script>
+/* ══════════════════════════════════════════
+   STATE & DB
+   ══════════════════════════════════════════ */
+const DB_KEY = 'jobbridge_v2';
+let db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+let isOnline = navigator.onLine;
+let currentPage = 'register';
+let currentFilter = 'all';
+let searchQuery = '';
+
+function saveDB() { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+
+function genId() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let id = 'JB';
+  for (let i = 0; i < 5; i++) id += chars[Math.floor(Math.random() * chars.length)];
+  return id;
+}
+
+/* ══ MOCK OCR DATA ══ */
+const OCR_MOCK = [
+  { name: 'Priya Sharma', phone: '9876543210', email: 'priya.sharma@gmail.com', skills: ['Python', 'Data Analysis', 'Excel'], experience: '3 Years', education: 'B.Tech Computer Science', location: 'Pune, Maharashtra', sector: 'IT/Software' },
+  { name: 'Ravi Kumar', phone: '8765432109', email: 'ravi.k@email.com', skills: ['Welding', 'Machine Operation', 'Safety Protocols'], experience: '5 Years', education: 'ITI Diploma', location: 'Nagpur, Maharashtra', sector: 'Manufacturing' },
+  { name: 'Anita Deshpande', phone: '7654321098', email: 'anita.d@yahoo.com', skills: ['Tally', 'GST Filing', 'Accounting', 'MS Office'], experience: '2 Years', education: 'B.Com', location: 'Mumbai, Maharashtra', sector: 'Finance' },
+  { name: 'Mohammed Irfan', phone: '9988776655', email: 'm.irfan@hotmail.com', skills: ['Plumbing', 'Pipe Fitting', 'Civil Works'], experience: '7 Years', education: '12th Pass', location: 'Hyderabad, Telangana', sector: 'Construction' },
+];
+
+/* ══════════════════════════════════════════
+   TOASTS
+   ══════════════════════════════════════════ */
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = 'toast toast-' + type;
+  const icons = { success: '✓', error: '✕', info: 'ℹ', warn: '⚠' };
+  el.innerHTML = '<span>' + (icons[type] || 'ℹ') + '</span><span>' + msg + '</span>';
+  const stack = document.getElementById('toastStack');
+  stack.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(110%)'; el.style.transition = 'all 0.3s'; setTimeout(() => el.remove(), 300); }, 3000);
+}
+
+/* ══════════════════════════════════════════
+   STATS UPDATE
+   ══════════════════════════════════════════ */
+function updateStats() {
+  const total = db.length;
+  const pending = db.filter(r => r.status === 'pending').length;
+  const synced = db.filter(r => r.status === 'synced').length;
+  const today = db.filter(r => new Date(r.createdAt).toDateString() === new Date().toDateString()).length;
+
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statToday').textContent = today;
+  document.getElementById('statPending').textContent = pending;
+  document.getElementById('statSynced').textContent = synced;
+
+  document.getElementById('ssTotal').textContent = total;
+  document.getElementById('ssPending').textContent = pending;
+  document.getElementById('ssSynced').textContent = synced;
+
+  const badge = document.getElementById('pendingBadge');
+  if (pending > 0) { badge.style.display = 'inline'; badge.textContent = pending; } else { badge.style.display = 'none'; }
+
+  const alert = document.getElementById('pendingAlert');
+  if (pending > 0) {
+    alert.style.display = 'flex';
+    document.getElementById('pendingAlertText').textContent = pending + ' record' + (pending > 1 ? 's' : '') + ' pending sync';
+  } else {
+    alert.style.display = 'none';
+  }
+}
+
+/* ══════════════════════════════════════════
+   NAVIGATION
+   ══════════════════════════════════════════ */
+const PAGE_META = {
+  register: { title: 'Register Jobseeker', sub: 'Add new jobseeker — saved offline, synced when connected' },
+  ocr: { title: 'OCR Resume Scanner', sub: 'Capture a resume image to auto-extract profile data' },
+  qr: { title: 'QR Quick Entry', sub: 'Generate or scan QR codes for fast walk-in registration' },
+  list: { title: 'All Registrants', sub: 'Browse, search and manage offline records' },
+  sync: { title: 'Sync Dashboard', sub: 'Batch upload pending records to the central server' },
+};
+
+function navigate(page, el) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+
+  document.querySelectorAll('[id^="page-"]').forEach(p => { p.style.display = 'none'; });
+  const target = document.getElementById('page-' + page);
+  if (target) { target.style.display = 'block'; target.className = 'slide-in'; }
+
+  const meta = PAGE_META[page];
+  document.getElementById('pageTitle').textContent = meta.title;
+  document.getElementById('pageSub').textContent = meta.sub;
+
+  renderPage(page);
+}
+
+function renderPage(page) {
+  if (page === 'register') renderRegister(false);
+  else if (page === 'ocr') renderOCR();
+  else if (page === 'qr') renderQR();
+  else if (page === 'list') renderList();
+  else if (page === 'sync') renderSync();
+}
+
+/* ══════════════════════════════════════════
+   SKILLS COMPONENT (returns HTML + handlers)
+   ══════════════════════════════════════════ */
+let tempSkills = [];
+
+function renderSkillsWidget(container) {
+  container.innerHTML =
+    '<div class="skill-input-row">' +
+      '<input type="text" id="skillInput" placeholder="Type a skill, press Enter or Add..." />' +
+      '<button class="btn btn-ghost btn-sm" onclick="addSkill()">Add</button>' +
+    '</div>' +
+    '<div class="skill-wrap" id="skillWrap"></div>';
+
+  document.getElementById('skillInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') { e.preventDefault(); addSkill(); }
+  });
+  renderSkillTags();
+}
+
+function addSkill() {
+  const inp = document.getElementById('skillInput');
+  const val = inp.value.trim();
+  if (val && !tempSkills.includes(val)) { tempSkills.push(val); renderSkillTags(); }
+  inp.value = '';
+  inp.focus();
+}
+
+function removeSkill(s) {
+  tempSkills = tempSkills.filter(x => x !== s);
+  renderSkillTags();
+}
+
+function renderSkillTags() {
+  const wrap = document.getElementById('skillWrap');
+  if (!wrap) return;
+  if (tempSkills.length === 0) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = tempSkills.map(s =>
+    '<div class="skill-tag">' + s + '<button onclick="removeSkill(\'' + s.replace(/'/g, "\\'") + '\')">×</button></div>'
+  ).join('');
+}
+
+/* ══════════════════════════════════════════
+   REGISTER PAGE
+   ══════════════════════════════════════════ */
+const SECTORS = ['Manufacturing', 'IT/Software', 'Healthcare', 'Retail', 'Construction', 'Education', 'Agriculture', 'Finance', 'Hospitality', 'Transportation', 'Other'];
+const EDU = ['Below 10th', '10th Pass', '12th Pass', 'ITI/Diploma', 'Graduate', 'Post Graduate', 'Other'];
+
+function renderRegister(fromOCR, prefill) {
+  tempSkills = (prefill && prefill.skills) ? [...prefill.skills] : [];
+  const p = prefill || {};
+  const container = document.getElementById('page-register');
+  container.innerHTML =
+    '<div class="card">' +
+      '<div class="card-header"><span class="card-title">✚ New Registration</span><span style="font-size:0.78rem;color:var(--muted)">All fields stored offline</span></div>' +
+      '<div class="card-body">' +
+        '<div class="form-grid">' +
+          '<div class="field"><label>Full Name *</label><input id="f_name" type="text" placeholder="e.g. Ravi Kumar" value="' + (p.name || '') + '" /></div>' +
+          '<div class="field"><label>Phone Number *</label><input id="f_phone" type="tel" placeholder="+91 99999 00000" value="' + (p.phone || '') + '" /></div>' +
+          '<div class="field"><label>Email Address</label><input id="f_email" type="email" placeholder="optional" value="' + (p.email || '') + '" /></div>' +
+          '<div class="field"><label>Date of Birth</label><input id="f_dob" type="date" value="' + (p.dob || '') + '" /></div>' +
+          '<div class="field"><label>Gender</label><select id="f_gender">' +
+            '<option value="">Select...</option>' +
+            ['Male','Female','Other','Prefer not to say'].map(g => '<option' + (p.gender === g ? ' selected' : '') + '>' + g + '</option>').join('') +
+          '</select></div>' +
+          '<div class="field"><label>Education Level</label><select id="f_education">' +
+            '<option value="">Select...</option>' +
+            EDU.map(e => '<option' + (p.education === e ? ' selected' : '') + '>' + e + '</option>').join('') +
+          '</select></div>' +
+          '<div class="field"><label>Years of Experience</label><input id="f_experience" type="text" placeholder="e.g. 3 Years" value="' + (p.experience || '') + '" /></div>' +
+          '<div class="field"><label>Preferred Sector</label><select id="f_sector">' +
+            '<option value="">Select...</option>' +
+            SECTORS.map(s => '<option' + (p.sector === s ? ' selected' : '') + '>' + s + '</option>').join('') +
+          '</select></div>' +
+          '<div class="field form-full"><label>Location / District</label><input id="f_location" type="text" placeholder="e.g. Pune, Maharashtra" value="' + (p.location || '') + '" /></div>' +
+          '<div class="field form-full"><label>Skills</label><div id="skillsWidget"></div></div>' +
+          '<div class="field form-full"><label>Notes / Additional Info</label><textarea id="f_notes" placeholder="Languages spoken, specific requirements, disabilities, etc...">' + (p.notes || '') + '</textarea></div>' +
+        '</div>' +
+        '<div class="form-footer">' +
+          '<button class="btn btn-orange" onclick="submitRegister()">✚ Register Jobseeker</button>' +
+          '<button class="btn btn-ghost" onclick="clearForm()">Clear</button>' +
+          '<span class="form-footer-note">💾 Saved locally · Syncs when online</span>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  renderSkillsWidget(document.getElementById('skillsWidget'));
+}
+
+function clearForm() {
+  tempSkills = [];
+  renderRegister(false);
+}
+
+function getVal(id) {
+  const el = document.getElementById(id);
+  return el ? el.value.trim() : '';
+}
+
+function submitRegister(source) {
+  const name = getVal('f_name');
+  const phone = getVal('f_phone');
+  if (!name) { toast('Name is required', 'error'); return; }
+  if (!phone) { toast('Phone number is required', 'error'); return; }
+
+  const rec = {
+    id: genId(),
+    name, phone,
+    email: getVal('f_email'),
+    dob: getVal('f_dob'),
+    gender: getVal('f_gender'),
+    education: getVal('f_education'),
+    experience: getVal('f_experience'),
+    sector: getVal('f_sector'),
+    location: getVal('f_location'),
+    notes: getVal('f_notes'),
+    skills: [...tempSkills],
+    status: 'pending',
+    source: source || 'manual',
+    createdAt: new Date().toISOString(),
+  };
+
+  db.unshift(rec);
+  saveDB();
+  updateStats();
+  toast(name + ' registered successfully! ID: ' + rec.id, 'success');
+  clearForm();
+}
+
+/* ══════════════════════════════════════════
+   OCR PAGE
+   ══════════════════════════════════════════ */
+let ocrScanning = false;
+let ocrFilled = null;
+
+function renderOCR() {
+  const container = document.getElementById('page-ocr');
+  container.innerHTML =
+    '<div class="notice blue">ℹ️ &nbsp;OCR scanning uses your device camera to read resume text. Click "Simulate OCR" for a live demo of the extraction pipeline.</div>' +
+    '<div class="card" style="margin-bottom:1.25rem">' +
+      '<div class="card-header"><span class="card-title">⬡ Resume Scanner</span></div>' +
+      '<div class="card-body">' +
+        '<div class="drop-zone" id="dropZone" onclick="document.getElementById(\'fileInput\').click()">' +
+          '<input type="file" id="fileInput" accept="image/*,.pdf" style="display:none" onchange="handleFileSelect()" />' +
+          '<span class="drop-icon">📄</span>' +
+          '<div class="drop-title">Click to upload resume image</div>' +
+          '<div class="drop-sub">Supports JPG, PNG, PDF — extracts fields automatically</div>' +
+        '</div>' +
+        '<div style="text-align:center;margin:1rem 0;color:var(--muted);font-size:0.8rem">— or —</div>' +
+        '<button class="btn btn-blue" style="width:100%;justify-content:center" onclick="simulateOCR()" id="ocrBtn">⬡ &nbsp;Simulate OCR Scan (Demo)</button>' +
+        '<div id="ocrResultBox"></div>' +
+      '</div>' +
+    '</div>' +
+    '<div id="ocrFormArea"></div>';
+}
+
+function handleFileSelect() {
+  simulateOCR();
+}
+
+function simulateOCR() {
+  if (ocrScanning) return;
+  ocrScanning = true;
+  const dz = document.getElementById('dropZone');
+  const btn = document.getElementById('ocrBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Scanning...'; }
+  if (dz) {
+    dz.classList.add('scanning');
+    dz.innerHTML = '<div class="scan-beam"></div>' +
+      '<span class="drop-icon">🔍</span>' +
+      '<div class="drop-title">Scanning resume...</div>' +
+      '<div class="drop-sub">Extracting name, phone, skills, education...</div>';
+  }
+
+  setTimeout(function() {
+    ocrScanning = false;
+    const result = OCR_MOCK[Math.floor(Math.random() * OCR_MOCK.length)];
+    ocrFilled = result;
+
+    if (dz) {
+      dz.classList.remove('scanning');
+      dz.innerHTML =
+        '<input type="file" id="fileInput" accept="image/*,.pdf" style="display:none" onchange="handleFileSelect()" />' +
+        '<span class="drop-icon">✅</span>' +
+        '<div class="drop-title">Scan Complete</div>' +
+        '<div class="drop-sub">Fields extracted and filled below</div>';
+    }
+
+    const resultBox = document.getElementById('ocrResultBox');
+    if (resultBox) {
+      resultBox.innerHTML = '<div class="ocr-result-box"><strong>✓ OCR Extracted:</strong> ' +
+        result.name + ' · ' + result.phone + ' · Skills: ' + result.skills.join(', ') +
+        ' · ' + result.education + '<br><span style="color:var(--muted);font-size:0.78rem">Fields auto-filled below — review and submit</span></div>';
+    }
+
+    // Render form with prefill
+    const formArea = document.getElementById('ocrFormArea');
+    if (formArea) {
+      tempSkills = [...result.skills];
+      formArea.innerHTML =
+        '<div class="card">' +
+          '<div class="card-header"><span class="card-title">Review & Submit</span><span class="badge badge-ocr">OCR Prefilled</span></div>' +
+          '<div class="card-body">' +
+            '<div class="form-grid">' +
+              '<div class="field"><label>Full Name *</label><input id="f_name" type="text" value="' + result.name + '" /></div>' +
+              '<div class="field"><label>Phone Number *</label><input id="f_phone" type="tel" value="' + result.phone + '" /></div>' +
+              '<div class="field"><label>Email Address</label><input id="f_email" type="email" value="' + (result.email || '') + '" /></div>' +
+              '<div class="field"><label>Date of Birth</label><input id="f_dob" type="date" /></div>' +
+              '<div class="field"><label>Gender</label><select id="f_gender"><option value="">Select...</option><option>Male</option><option>Female</option><option>Other</option></select></div>' +
+              '<div class="field"><label>Education Level</label><select id="f_education"><option value="">Select...</option>' + EDU.map(e => '<option' + (result.education === e ? ' selected' : '') + '>' + e + '</option>').join('') + '</select></div>' +
+              '<div class="field"><label>Experience</label><input id="f_experience" type="text" value="' + (result.experience || '') + '" /></div>' +
+              '<div class="field"><label>Preferred Sector</label><select id="f_sector"><option value="">Select...</option>' + SECTORS.map(s => '<option' + (result.sector === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></div>' +
+              '<div class="field form-full"><label>Location</label><input id="f_location" type="text" value="' + (result.location || '') + '" /></div>' +
+              '<div class="field form-full"><label>Skills</label><div id="skillsWidget"></div></div>' +
+              '<div class="field form-full"><label>Notes</label><textarea id="f_notes"></textarea></div>' +
+            '</div>' +
+            '<div class="form-footer">' +
+              '<button class="btn btn-orange" onclick="submitRegister(\'ocr\')">✚ Register via OCR</button>' +
+              '<button class="btn btn-ghost" onclick="renderOCR()">← Scan Again</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      renderSkillsWidget(document.getElementById('skillsWidget'));
+    }
+
+    if (btn) { btn.disabled = false; btn.textContent = '⬡  Simulate OCR Scan (Demo)'; }
+    toast('Resume scanned! Fields extracted successfully.', 'success');
+  }, 2200);
+}
+
+/* ══════════════════════════════════════════
+   QR PAGE
+   ══════════════════════════════════════════ */
+let lastQRId = null;
+
+function renderQR() {
+  const container = document.getElementById('page-qr');
+  container.innerHTML =
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">' +
+      '<div class="card">' +
+        '<div class="card-header"><span class="card-title">⊞ Generate QR Token</span></div>' +
+        '<div class="card-body">' +
+          '<p style="font-size:0.85rem;color:var(--muted);margin-bottom:1.25rem;line-height:1.6">Generate a unique token for a jobseeker without a smartphone. They can use this at any kiosk to retrieve their profile.</p>' +
+          '<button class="btn btn-orange" onclick="generateQR()">⊞ &nbsp;Generate New QR Code</button>' +
+          '<div id="qrDisplay"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="card-header"><span class="card-title">🔍 QR Code Lookup</span></div>' +
+        '<div class="card-body">' +
+          '<p style="font-size:0.85rem;color:var(--muted);margin-bottom:1.25rem;line-height:1.6">Enter a QR token ID to find an existing jobseeker\'s profile.</p>' +
+          '<div class="field" style="margin-bottom:0.75rem"><label>Token ID</label><input id="qrLookupInput" type="text" placeholder="e.g. JBXY12Z" style="font-family:Space Mono,monospace;letter-spacing:2px;text-transform:uppercase" /></div>' +
+          '<button class="btn btn-blue" onclick="lookupQR()">🔍 &nbsp;Lookup Profile</button>' +
+          '<div id="lookupResult"></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  if (lastQRId) showQRDisplay(lastQRId);
+
+  document.getElementById('qrLookupInput').addEventListener('input', function() {
+    this.value = this.value.toUpperCase();
+  });
+}
+
+function generateQR() {
+  const id = genId();
+  lastQRId = id;
+  showQRDisplay(id);
+  toast('QR code generated: ' + id, 'success');
+}
+
+function showQRDisplay(id) {
+  const display = document.getElementById('qrDisplay');
+  if (!display) return;
+  display.innerHTML =
+    '<div class="qr-display">' +
+      '<div class="qr-canvas-wrap"><div id="qrCanvas"></div></div>' +
+      '<div class="qr-info">' +
+        '<h3>Registration Token</h3>' +
+        '<p>Print and hand this to the jobseeker. Present at any kiosk or employment center to retrieve profile.</p>' +
+        '<div class="qr-id-chip">' + id + '</div>' +
+        '<div style="margin-top:8px;font-size:0.78rem;color:#555">Valid 30 days · Works offline</div>' +
+      '</div>' +
+    '</div>';
+
+  setTimeout(function() {
+    const canvas = document.getElementById('qrCanvas');
+    if (!canvas) return;
+    const size = 130;
+    // Draw a simple visual QR placeholder with ID text (no external lib needed)
+    canvas.innerHTML =
+      '<svg width="' + size + '" height="' + size + '" viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg">' +
+        '<rect width="130" height="130" fill="white"/>' +
+        // Border squares
+        '<rect x="8" y="8" width="35" height="35" rx="3" fill="none" stroke="#0d0f14" stroke-width="4"/>' +
+        '<rect x="14" y="14" width="23" height="23" fill="#0d0f14" rx="2"/>' +
+        '<rect x="87" y="8" width="35" height="35" rx="3" fill="none" stroke="#0d0f14" stroke-width="4"/>' +
+        '<rect x="93" y="14" width="23" height="23" fill="#0d0f14" rx="2"/>' +
+        '<rect x="8" y="87" width="35" height="35" rx="3" fill="none" stroke="#0d0f14" stroke-width="4"/>' +
+        '<rect x="14" y="93" width="23" height="23" fill="#0d0f14" rx="2"/>' +
+        // Dots pattern
+        '<rect x="52" y="8" width="6" height="6" fill="#0d0f14"/><rect x="62" y="8" width="6" height="6" fill="#0d0f14"/><rect x="72" y="8" width="6" height="6" fill="#0d0f14"/>' +
+        '<rect x="52" y="18" width="6" height="6" fill="#0d0f14"/><rect x="72" y="18" width="6" height="6" fill="#0d0f14"/>' +
+        '<rect x="52" y="28" width="6" height="6" fill="#0d0f14"/><rect x="62" y="28" width="6" height="6" fill="#0d0f14"/>' +
+        '<rect x="8" y="52" width="6" height="6" fill="#0d0f14"/><rect x="18" y="52" width="6" height="6" fill="#0d0f14"/>' +
+        '<rect x="8" y="62" width="6" height="6" fill="#0d0f14"/><rect x="28" y="62" width="6" height="6" fill="#0d0f14"/>' +
+        '<rect x="8" y="72" width="6" height="6" fill="#0d0f14"/><rect x="18" y="72" width="6" height="6" fill="#0d0f14"/><rect x="28" y="72" width="6" height="6" fill="#0d0f14"/>' +
+        '<rect x="52" y="52" width="6" height="6" fill="#f97316"/><rect x="62" y="52" width="6" height="6" fill="#f97316"/><rect x="72" y="52" width="6" height="6" fill="#f97316"/><rect x="82" y="52" width="6" height="6" fill="#f97316"/>' +
+        '<rect x="52" y="62" width="6" height="6" fill="#f97316"/><rect x="82" y="62" width="6" height="6" fill="#f97316"/>' +
+        '<rect x="52" y="72" width="6" height="6" fill="#f97316"/><rect x="62" y="72" width="6" height="6" fill="#f97316"/><rect x="72" y="72" width="6" height="6" fill="#f97316"/><rect x="82" y="72" width="6" height="6" fill="#f97316"/>' +
+        '<rect x="92" y="52" width="6" height="6" fill="#0d0f14"/><rect x="102" y="52" width="6" height="6" fill="#0d0f14"/><rect x="112" y="52" width="6" height="6" fill="#0d0f14"/>' +
+        '<rect x="92" y="62" width="6" height="6" fill="#0d0f14"/><rect x="112" y="62" width="6" height="6" fill="#0d0f14"/>' +
+        '<rect x="102" y="72" width="6" height="6" fill="#0d0f14"/><rect x="112" y="72" width="6" height="6" fill="#0d0f14"/>' +
+        '<rect x="52" y="87" width="6" height="6" fill="#0d0f14"/><rect x="62" y="87" width="6" height="6" fill="#0d0f14"/>' +
+        '<rect x="52" y="97" width="6" height="6" fill="#0d0f14"/><rect x="72" y="97" width="6" height="6" fill="#0d0f14"/><rect x="82" y="97" width="6" height="6" fill="#0d0f14"/>' +
+        '<rect x="62" y="107" width="6" height="6" fill="#0d0f14"/><rect x="72" y="107" width="6" height="6" fill="#0d0f14"/><rect x="92" y="107" width="6" height="6" fill="#0d0f14"/>' +
+        '<rect x="92" y="87" width="6" height="6" fill="#0d0f14"/><rect x="112" y="87" width="6" height="6" fill="#0d0f14"/>' +
+        '<rect x="102" y="97" width="6" height="6" fill="#0d0f14"/><rect x="112" y="97" width="6" height="6" fill="#0d0f14"/>' +
+        // ID text
+        '<text x="65" y="125" text-anchor="middle" font-family="monospace" font-size="7" fill="#0d0f14" font-weight="bold">' + id + '</text>' +
+      '</svg>';
+  }, 50);
+}
+
+function lookupQR() {
+  const input = document.getElementById('qrLookupInput');
+  if (!input) return;
+  const val = input.value.trim().toUpperCase();
+  if (!val) { toast('Please enter a QR token ID', 'error'); return; }
+  const found = db.find(r => r.id === val);
+  const result = document.getElementById('lookupResult');
+  if (!result) return;
+  if (found) {
+    result.innerHTML =
+      '<div style="margin-top:1rem;padding:1rem;background:var(--green-dim);border:1px solid rgba(34,197,94,0.3);border-radius:10px;">' +
+        '<div style="color:var(--green);font-weight:700;margin-bottom:8px">✓ Record Found</div>' +
+        '<div style="font-size:0.85rem"><strong>' + found.name + '</strong> · ' + found.phone + '</div>' +
+        '<div style="font-size:0.78rem;color:var(--muted);margin-top:4px">' + (found.sector || 'Sector not set') + ' · ' + (found.location || 'Location not set') + '</div>' +
+        '<div style="margin-top:8px"><span class="badge badge-' + found.status + '">' + (found.status === 'synced' ? '✓ Synced' : '⏳ Pending') + '</span></div>' +
+      '</div>';
+    toast('Profile found: ' + found.name, 'success');
+  } else {
+    result.innerHTML =
+      '<div style="margin-top:1rem;padding:1rem;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:10px;color:var(--red);font-size:0.85rem;">' +
+        '✕ No record found for token <code style="font-family:monospace">' + val + '</code>' +
+      '</div>';
+    toast('No record found for that ID', 'error');
+  }
+}
+
+/* ══════════════════════════════════════════
+   LIST PAGE
+   ══════════════════════════════════════════ */
+function renderList() {
+  const container = document.getElementById('page-list');
+  let filtered = db.filter(function(r) {
+    const matchFilter = currentFilter === 'all' || r.status === currentFilter;
+    const matchSearch = !searchQuery || r.name.toLowerCase().includes(searchQuery.toLowerCase()) || r.phone.includes(searchQuery) || r.id.includes(searchQuery.toUpperCase());
+    return matchFilter && matchSearch;
+  });
+
+  container.innerHTML =
+    '<div class="search-row">' +
+      '<input class="search-input" placeholder="🔍 Search name, phone, ID..." value="' + searchQuery + '" onInput="searchQuery=this.value;renderList()" />' +
+      '<button class="btn btn-sm ' + (currentFilter === 'all' ? 'btn-orange' : 'btn-ghost') + '" onclick="setFilter(\'all\')">All (' + db.length + ')</button>' +
+      '<button class="btn btn-sm ' + (currentFilter === 'pending' ? 'btn-orange' : 'btn-ghost') + '" onclick="setFilter(\'pending\')">Pending</button>' +
+      '<button class="btn btn-sm ' + (currentFilter === 'synced' ? 'btn-orange' : 'btn-ghost') + '" onclick="setFilter(\'synced\')">Synced</button>' +
+    '</div>' +
+    '<div class="card">' +
+      (filtered.length === 0 ?
+        '<div class="empty"><span class="empty-icon">🗂</span><p>' + (db.length === 0 ? 'No registrants yet — go register someone!' : 'No records match your search') + '</p></div>'
+        :
+        '<div class="table-wrap"><table>' +
+          '<thead><tr>' +
+            '<th>ID</th><th>Name</th><th>Phone</th><th>Skills</th><th>Sector</th><th>Status</th><th>Source</th><th>Actions</th>' +
+          '</tr></thead>' +
+          '<tbody>' +
+            filtered.map(function(r) {
+              const srcBadge = r.source === 'ocr' ? 'badge-ocr' : r.source === 'qr' ? 'badge-qr' : '';
+              return '<tr>' +
+                '<td><code class="id-code">' + r.id + '</code></td>' +
+                '<td><strong>' + r.name + '</strong><br><span style="font-size:0.78rem;color:var(--muted)">' + (r.location || '—') + '</span></td>' +
+                '<td>' + r.phone + '</td>' +
+                '<td style="max-width:140px">' + (r.skills.slice(0,2).join(', ') + (r.skills.length > 2 ? ' +' + (r.skills.length-2) : '') || '—') + '</td>' +
+                '<td>' + (r.sector || '—') + '</td>' +
+                '<td><span class="badge badge-' + r.status + '">' + (r.status === 'synced' ? '✓ Synced' : '⏳ Pending') + '</span></td>' +
+                '<td><span class="badge ' + srcBadge + '">' + (r.source || 'manual') + '</span></td>' +
+                '<td><div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="viewRecord(\'' + r.id + '\')">View</button><button class="btn btn-danger btn-sm" onclick="deleteRecord(\'' + r.id + '\')">✕</button></div></td>' +
+              '</tr>';
+            }).join('') +
+          '</tbody>' +
+        '</table></div>'
+      ) +
+    '</div>';
+}
+
+function setFilter(f) { currentFilter = f; renderList(); }
+
+function deleteRecord(id) {
+  db = db.filter(function(r) { return r.id !== id; });
+  saveDB(); updateStats(); renderList();
+  toast('Record deleted', 'info');
+}
+
+function viewRecord(id) {
+  const r = db.find(function(x) { return x.id === id; });
+  if (!r) return;
+  const modal = document.getElementById('modalContainer');
+  modal.innerHTML =
+    '<div class="overlay" onclick="if(event.target===this)closeModal()">' +
+      '<div class="modal">' +
+        '<div class="modal-header">' +
+          '<span class="modal-title">👤 ' + r.name + '</span>' +
+          '<button class="btn btn-ghost btn-sm" onclick="closeModal()">✕ Close</button>' +
+        '</div>' +
+        '<div class="detail-grid">' +
+          [
+            ['Registration ID', r.id],
+            ['Phone', r.phone],
+            ['Email', r.email || '—'],
+            ['Date of Birth', r.dob || '—'],
+            ['Gender', r.gender || '—'],
+            ['Education', r.education || '—'],
+            ['Experience', r.experience || '—'],
+            ['Preferred Sector', r.sector || '—'],
+            ['Location', r.location || '—'],
+            ['Status', r.status],
+            ['Source', r.source || 'manual'],
+            ['Registered', new Date(r.createdAt).toLocaleString()],
+          ].map(function(pair) {
+            return '<div class="detail-item"><div class="detail-label">' + pair[0] + '</div><div class="detail-val">' + pair[1] + '</div></div>';
+          }).join('') +
+        '</div>' +
+        (r.skills.length > 0 ?
+          '<div style="margin-top:1.25rem"><div class="detail-label" style="margin-bottom:8px">Skills</div><div class="skill-wrap">' +
+          r.skills.map(function(s) { return '<div class="skill-tag">' + s + '</div>'; }).join('') +
+          '</div></div>'
+          : '') +
+        (r.notes ? '<div style="margin-top:1.25rem;padding:0.85rem;background:var(--surface2);border-radius:8px;font-size:0.85rem;color:var(--muted)">' + r.notes + '</div>' : '') +
+      '</div>' +
+    '</div>';
+}
+
+function closeModal() {
+  document.getElementById('modalContainer').innerHTML = '';
+}
+
+/* ══════════════════════════════════════════
+   SYNC PAGE
+   ══════════════════════════════════════════ */
+let syncing = false;
+let syncProgress = 0;
+
+function renderSync() {
+  const pending = db.filter(function(r) { return r.status === 'pending'; });
+  const synced = db.filter(function(r) { return r.status === 'synced'; });
+  const pct = db.length ? Math.round(synced.length / db.length * 100) : 0;
+
+  const container = document.getElementById('page-sync');
+  container.innerHTML =
+    '<div class="sync-hero">' +
+      '<div class="sync-top">' +
+        '<div>' +
+          '<div class="sync-title">⟳ &nbsp;Batch Sync Engine</div>' +
+          '<div class="sync-subtitle" id="syncSubtitle">' + (isOnline ? 'Connected — ready to upload pending records' : 'Offline — sync will run when connection is restored') + '</div>' +
+        '</div>' +
+        '<button class="btn ' + (isOnline ? 'btn-green' : 'btn-ghost') + '" onclick="startSync()" id="syncBtn" ' + (syncing ? 'disabled' : '') + '>' +
+          (syncing ? '⟳ &nbsp;Syncing...' : '⟳ &nbsp;Start Batch Sync') +
+        '</button>' +
+      '</div>' +
+      '<div style="font-size:0.78rem;color:var(--muted);margin-bottom:6px">Overall progress — ' + synced.length + '/' + db.length + ' records synced</div>' +
+      '<div class="progress-track"><div class="progress-fill" id="progressFill" style="width:' + (syncing ? syncProgress : pct) + '%"></div></div>' +
+      '<div class="sync-meta-grid">' +
+        '<div class="sync-meta"><div class="sync-meta-val" style="color:var(--yellow)">' + pending.length + '</div><div class="sync-meta-label">Pending Upload</div></div>' +
+        '<div class="sync-meta"><div class="sync-meta-val" style="color:var(--green)">' + synced.length + '</div><div class="sync-meta-label">Successfully Synced</div></div>' +
+        '<div class="sync-meta"><div class="sync-meta-val">' + db.length + '</div><div class="sync-meta-label">Total Offline Records</div></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="card-header"><span class="card-title">Pending Queue</span><span style="font-size:0.78rem;color:var(--muted)">' + pending.length + ' record' + (pending.length !== 1 ? 's' : '') + ' awaiting upload</span></div>' +
+      (pending.length === 0 ?
+        '<div class="empty"><span class="empty-icon">✓</span><p>All records synced — nothing pending</p></div>'
+        :
+        '<div class="table-wrap"><table>' +
+          '<thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Sector</th><th>Registered</th><th>Source</th></tr></thead>' +
+          '<tbody>' +
+            pending.map(function(r) {
+              return '<tr>' +
+                '<td><code class="id-code">' + r.id + '</code></td>' +
+                '<td><strong>' + r.name + '</strong></td>' +
+                '<td>' + r.phone + '</td>' +
+                '<td>' + (r.sector || '—') + '</td>' +
+                '<td style="font-size:0.8rem;color:var(--muted)">' + new Date(r.createdAt).toLocaleString() + '</td>' +
+                '<td><span class="badge ' + (r.source === 'ocr' ? 'badge-ocr' : r.source === 'qr' ? 'badge-qr' : '') + '">' + (r.source || 'manual') + '</span></td>' +
+              '</tr>';
+            }).join('') +
+          '</tbody>' +
+        '</table></div>'
+      ) +
+    '</div>';
+}
+
+async function startSync() {
+  if (!isOnline) { 
+    toast('No internet connection. Toggle to Online first.', 'error'); 
+    return; 
+  }
+
+  const pending = db.filter(function(r) { 
+    return r.status === 'pending'; 
+  });
+
+  if (pending.length === 0) { 
+    toast('All records already synced!', 'info'); 
+    return; 
+  }
+
+  syncing = true; 
+  syncProgress = 5;
+  renderSync();
+
+  const fill = document.getElementById('progressFill');
+  if (fill) fill.style.width = syncProgress + '%';
+
+  const sub = document.getElementById('syncSubtitle');
+  if (sub) sub.textContent = 'Uploading...';
+
+  try {
+    const res = await fetch('http://127.0.0.1:5000/api/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ records: pending })
+    });
+
+    const data = await res.json();
+
+    if (!data.ok) {
+      throw new Error('Backend returned error');
+    }
+
+    db = db.map(function(r) {
+      if (r.status === 'pending') {
+        return Object.assign({}, r, { 
+          status: 'synced', 
+          syncedAt: new Date().toISOString() 
+        });
+      }
+      return r;
+    });
+
+    saveDB();
+    updateStats();
+
+    syncProgress = 100;
+    if (fill) fill.style.width = '100%';
+    if (sub) sub.textContent = 'Upload complete ✅';
+
+    syncing = false;
+    toast(
+      (data.inserted || 0) + ' inserted, ' + 
+      (data.duplicates || 0) + ' duplicates',
+      'success'
+    );
+
+    renderSync();
+
+  } catch (err) {
+    syncing = false;
+    syncProgress = 0;
+    renderSync();
+    toast('Sync failed. Is backend running?', 'error');
+    console.error(err);
+  }
+}
+/* ══════════════════════════════════════════
+   ONLINE/OFFLINE TOGGLE
+   ══════════════════════════════════════════ */
+function toggleOnline() {
+  isOnline = !isOnline;
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  dot.className = 'dot ' + (isOnline ? 'on' : 'off');
+  txt.textContent = isOnline ? 'Online' : 'Offline';
+  toast(isOnline ? 'Connection restored — sync available!' : 'Offline mode — recording locally', isOnline ? 'success' : 'warn');
+  if (currentPage === 'sync') renderSync();
+}
+
+window.addEventListener('online', function() { isOnline = true; document.getElementById('statusDot').className = 'dot on'; document.getElementById('statusText').textContent = 'Online'; toast('Back online! Ready to sync.', 'success'); });
+window.addEventListener('offline', function() { isOnline = false; document.getElementById('statusDot').className = 'dot off'; document.getElementById('statusText').textContent = 'Offline'; toast('Gone offline — data saved locally', 'warn'); });
+
+/* ══════════════════════════════════════════
+   INIT
+   ══════════════════════════════════════════ */
+updateStats();
+renderRegister(false);
+</script>
+</body>
+</html>
